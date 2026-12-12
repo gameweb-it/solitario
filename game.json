@@ -1,40 +1,45 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Classic Solitaire",
-  "description": "Play classic Klondike solitaire on green felt with drag and drop, tap-to-move, undo, a timer and old-school scoring. Free in your browser, on desktop and mobile.",
-  "about": "Classic Solitaire brings back the Klondike game many of us first played on a desktop computer: seven tableau columns, a stock pile that deals one card at a time, and four foundations to fill from Ace to King. The green felt table, the move counter and the running clock all feel familiar, so you can jump straight in.\n\nCards resize to fill your screen, whether you play on a large monitor, a tablet or a phone held upright or sideways. Drag cards with the mouse or your finger, or simply tap a card to send it to the best available spot. Undo takes back a move, and your game in progress is saved, so you can close the page and continue later.\n\nThe game keeps score the traditional way. Moving cards to the foundations and revealing hidden tableau cards earns points, pulling a card back from a foundation costs 15, recycling the waste pile costs 100, and every ten seconds on the clock takes away two. Finish in 30 seconds or more and you get a time bonus, plus a shower of confetti. When every card is face up and the stock is empty, an Auto Finish button completes the game for you. Your best score and games won are kept on your device.",
-  "howToPlay": "Build four foundation piles, one per suit, from Ace up to King. In the tableau, stack cards in descending order with alternating red and black colors; you can move a whole face-up run at once, and only a King (or a run starting with a King) can fill an empty column. Tap or click the stock to deal a card to the waste pile; when the stock is empty, tap it again to turn the waste over. Drag a card or a run of cards onto a valid pile, or tap a card to move it automatically: it goes to its foundation when possible, otherwise to a column where it fits.",
+  "description": "Play classic Klondike solitaire with clean, easy-to-read cards: drag or tap to move, draw 1 or draw 3, undo, hints and auto-finish.",
+  "about": "Classic Solitaire is the Klondike card game with a fresh, uncluttered look: seven tableau columns, a stock pile, and four foundations to build from Ace to King. Large rank and suit marks keep every card readable, whether you play on a big monitor or on a phone held upright or sideways, and the table follows the light or dark theme of the site.\n\nChoose Draw 1 for a relaxed game or Draw 3 for the classic challenge. Drag a card or a whole run with the mouse or your finger, or just tap a card and it jumps to the best spot: up to its foundation when it can, otherwise onto a column where it fits. Undo takes back any move, the hint button points out a useful play, and when every card is face up the game finishes itself.\n\nScoring follows the familiar rules: points for cards moved to the foundations and for every hidden card you turn over, a penalty for recycling the stock and a small one for time, plus a time bonus when you win. Your game in progress is saved on your device, together with your best score, fastest win and games won for each mode.",
+  "howToPlay": "Build four foundation piles, one per suit, from Ace up to King. In the tableau, stack cards in descending order with alternating red and black colors; you can move a whole face-up run at once, and only a King can fill an empty column. Tap the stock to deal one card (or three in Draw 3) to the waste; when the stock is empty, tap it again to turn the waste over. Drag cards onto a valid pile, or tap a card to send it to the best spot.",
   "controls": [
     {
       "input": "Drag (mouse or finger)",
       "action": "Move a card or a run of cards"
     },
     {
-      "input": "Tap / Click a card",
-      "action": "Send it to the best valid spot"
+      "input": "Tap / click a card",
+      "action": "Send it to its foundation or the best column"
     },
     {
-      "input": "Tap / Click stock",
-      "action": "Deal a card or recycle the waste"
+      "input": "Tap stock / Space",
+      "action": "Deal from the stock or turn the waste over"
     },
     {
-      "input": "Undo button / Ctrl+Z",
-      "action": "Take back the last move"
+      "input": "Ctrl+Z / U",
+      "action": "Undo the last move"
     },
     {
-      "input": "Pause button / P",
-      "action": "Pause and resume the timer"
+      "input": "H",
+      "action": "Show a hint"
     },
     {
-      "input": "New button / N",
-      "action": "Start a new deal"
+      "input": "N",
+      "action": "New deal"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
     }
   ],
   "tips": [
-    "Turn over face-down tableau cards whenever you can: each one is worth 5 points and opens new moves.",
+    "Turn over face-down cards whenever you can: each one is worth 5 points and opens new moves.",
     "Keep an empty column for a King that frees a long pile of hidden cards.",
-    "Avoid recycling the stock too often, because each pass through the waste costs 100 points.",
-    "Playing a waste card onto the tableau first and then to its foundation earns 15 points instead of 10."
+    "Do not rush every card to the foundations: low cards in the tableau can still hold the ones you need.",
+    "In Draw 3, think before recycling the waste: the order of the cards you can reach changes each pass.",
+    "Stuck? The hint button shows a useful move, or tells you when no moves are left."
   ],
   "faq": [
     {
@@ -42,16 +47,16 @@
       "answer": "Yes. Classic Solitaire is completely free and runs in your browser, with no download or sign-up."
     },
     {
+      "question": "What is the difference between Draw 1 and Draw 3?",
+      "answer": "In Draw 1 the stock deals one card at a time, so every card is easy to reach. In Draw 3 it deals three at a time and only the top one can be played, which makes the game harder."
+    },
+    {
       "question": "Can I play on a phone or tablet?",
-      "answer": "Yes. The table adapts to any screen in portrait or landscape. Drag cards with your finger, or tap a card to move it to the best available spot."
+      "answer": "Yes. The cards resize to fit any screen in portrait or landscape. Drag cards with your finger, or tap a card to move it to the best spot."
     },
     {
       "question": "Is my game saved?",
-      "answer": "Yes. The game in progress, your best score and the number of games won are saved in your browser, so you can close the page and pick up where you left off."
-    },
-    {
-      "question": "How is the score calculated?",
-      "answer": "It uses standard Klondike scoring: points for foundation moves and revealed cards, penalties for recycling the stock and for time spent, and a time bonus of 700,000 divided by your time in seconds when you win after 30 seconds or more."
+      "answer": "Yes. The game in progress, your best score, fastest win and games won are saved in your browser, so you can close the page and continue later."
     }
   ],
   "category": "Card",

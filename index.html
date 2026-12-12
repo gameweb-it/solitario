@@ -1,617 +1,89 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Classic Solitaire</title>
-<style>
-:root{--felt1:#1f8f50;--felt2:#13703c;--felt3:#0a4c27;--red:#c8102e;--black:#17181c;--gold:#ffd23f}
-*{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;background:var(--felt3)}
-body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#f4f7f5;
-  background:radial-gradient(ellipse 120% 90% at 50% 30%,var(--felt1) 0%,var(--felt2) 55%,var(--felt3) 100%);
-  -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;touch-action:none;overscroll-behavior:none}
-button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
-#app{position:fixed;inset:0;display:flex;flex-direction:column}
-
-/* HUD */
-#hud{flex:0 0 auto;height:48px;display:flex;align-items:center;gap:6px;padding:0 max(8px,env(safe-area-inset-right)) 0 max(8px,env(safe-area-inset-left));
-  background:rgba(0,0,0,.28);box-shadow:0 1px 0 rgba(255,255,255,.06)}
-.stats{display:flex;gap:4px;flex:1 1 auto;min-width:0}
-.stat{display:flex;flex-direction:column;justify-content:center;min-width:58px;padding:0 6px;line-height:1.05}
-.stat small{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.7}
-.stat b{font-size:18px;font-variant-numeric:tabular-nums;font-weight:700}
-.btns{display:flex;gap:4px;flex:0 0 auto}
-.ib{width:44px;height:40px;border:0;border-radius:10px;background:rgba(255,255,255,.1);display:grid;place-items:center;cursor:pointer;padding:0}
-.ib:hover{background:rgba(255,255,255,.2)}
-.ib:disabled{opacity:.35;cursor:default}
-.ib svg{width:22px;height:22px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
-.ib .fillw{fill:#fff;stroke:none}
-.title{font-weight:800;letter-spacing:.02em;font-size:18px;margin-right:12px;white-space:nowrap;opacity:.95}
-@media (max-width:640px){.title{display:none}}
-@media (max-width:380px){.stat{min-width:50px;padding:0 3px}.stat b{font-size:16px}.ib{width:40px}}
-body.short #hud{height:44px}
-
-/* Board */
-#board{position:relative;flex:1 1 auto;overflow:hidden;touch-action:none}
-.slot{position:absolute;left:0;top:0;border-radius:calc(var(--cw)*.09);border:2px solid rgba(255,255,255,.16);background:rgba(0,0,0,.12)}
-.slot svg{position:absolute;left:25%;top:28%;width:50%;height:44%;opacity:.22;fill:#000}
-.slot.stock{cursor:pointer}
-.slot.stock svg{fill:none;stroke:#fff;stroke-width:9;stroke-linecap:round;opacity:.45}
-.slot.hot{border-color:var(--gold);box-shadow:0 0 0 2px rgba(255,210,63,.35)}
-
-.card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.09);
-  transition:transform .2s ease;will-change:transform;cursor:pointer;
-  box-shadow:0 1px 2px rgba(0,0,0,.35),0 0 0 .5px rgba(0,0,0,.25)}
-.card .f{position:absolute;inset:0;border-radius:inherit;background:linear-gradient(160deg,#fff 0%,#f5f3ee 100%);overflow:hidden}
-.card.r{color:var(--red)}
-.card.k{color:var(--black)}
-.ix{position:absolute;left:7%;top:3.5%;display:flex;align-items:center;font-weight:800;font-size:calc(var(--cw)*.33);line-height:1;letter-spacing:-.05em}
-.ix svg{width:.72em;height:.72em;margin-left:.06em;fill:currentColor}
-.ix2{left:auto;top:auto;right:7%;bottom:3.5%;transform:rotate(180deg);display:none}
-.big .ix2{display:flex}
-.pip{position:absolute;left:24%;width:52%;top:36%;height:44%;fill:currentColor}
-.ace .pip{left:20%;width:60%;top:32%;height:50%}
-.fc{position:absolute;left:16%;right:16%;top:31%;bottom:9%;border:1.5px solid currentColor;border-radius:calc(var(--cw)*.05);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:.95;
-  background:repeating-linear-gradient(45deg,rgba(0,0,0,.035) 0 3px,transparent 3px 6px)}
-.fc b{font-family:Georgia,"Times New Roman",serif;font-size:calc(var(--cw)*.38);line-height:1}
-.fc svg{width:calc(var(--cw)*.22);height:calc(var(--cw)*.22);fill:currentColor;margin-top:4%}
-.big .ix{font-size:calc(var(--cw)*.29)}
-.big .ix:not(.ix2){top:3%}
-.big .pip{top:31%;height:40%}
-.big .fc{top:30%;bottom:27%}
-.big .ace .pip{top:27%;height:50%}
-.card.down .f{display:none}
-.card.down{cursor:default;border:calc(var(--cw)*.05) solid #f6f6f2;
-  background:repeating-linear-gradient(45deg,rgba(255,255,255,.13) 0 2px,transparent 2px 7px),
-  repeating-linear-gradient(-45deg,rgba(255,255,255,.13) 0 2px,transparent 2px 7px),
-  radial-gradient(circle at 50% 50%,#2c63c4,#173e86)}
-.card.stockc{cursor:pointer}
-.card.drag{transition:none!important;box-shadow:0 10px 24px rgba(0,0,0,.45),0 0 0 .5px rgba(0,0,0,.25)}
-.card.hint{box-shadow:0 0 0 3px var(--gold),0 2px 6px rgba(0,0,0,.4)}
-.noanim .card{transition:none!important}
-.card.shake{animation:shake .3s}
-@keyframes shake{0%,100%{margin-left:0}25%{margin-left:-5px}75%{margin-left:5px}}
-
-#auto{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:900;display:none;
-  height:48px;padding:0 26px;border:0;border-radius:24px;background:var(--gold);color:#3a2a00;font-weight:800;font-size:17px;cursor:pointer;
-  box-shadow:0 6px 18px rgba(0,0,0,.4)}
-#auto.on{display:block}
-
-/* Overlays */
-.ov{position:fixed;inset:0;z-index:2000;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(5,30,15,.6);
-  -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
-.ov.on{display:flex}
-.panel{position:relative;z-index:1;background:#fbfaf6;color:#1b2a20;border-radius:18px;padding:22px 22px 18px;width:min(360px,100%);text-align:center;
-  box-shadow:0 20px 50px rgba(0,0,0,.45);max-height:100%;overflow:auto}
-.panel h2{margin:0 0 6px;font-size:26px}
-.panel p{margin:0 0 14px;font-size:16px;color:#3b4a40}
-.rows{margin:6px 0 16px;text-align:left}
-.rows div{display:flex;justify-content:space-between;padding:7px 4px;border-bottom:1px solid #e6e2d8;font-size:16px}
-.rows b{font-variant-numeric:tabular-nums}
-.rows .new{color:#0f7a3c;font-weight:800}
-.pb{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-.btn{min-height:46px;min-width:120px;padding:0 18px;border:0;border-radius:12px;font-weight:700;font-size:16px;cursor:pointer;background:#15803d;color:#fff}
-.btn.sec{background:#e5e1d6;color:#1b2a20}
-#confetti{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;display:none}
-@media (max-height:420px){.panel{padding:14px 18px 12px}.panel h2{font-size:22px}.rows div{padding:4px 4px}.rows{margin:4px 0 10px}}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>Classic Solitaire</title>
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <defs>
-    <symbol id="s0" viewBox="0 0 100 100"><path d="M50 3C40 22 7 40 7 62c0 14 11 23 23 23 8 0 14-4 16-9-1 9-5 16-13 20h34c-8-4-12-11-13-20 2 5 8 9 16 9 12 0 23-9 23-23C93 40 60 22 50 3z"/></symbol>
-    <symbol id="s1" viewBox="0 0 100 100"><path d="M50 92C20 67 4 50 4 31 4 16 16 6 29 6c10 0 17 6 21 14 4-8 11-14 21-14 13 0 25 10 25 25 0 19-16 36-46 61z"/></symbol>
-    <symbol id="s2" viewBox="0 0 100 100"><path d="M50 2l38 48-38 48-38-48z"/></symbol>
-    <symbol id="s3" viewBox="0 0 100 100"><circle cx="50" cy="27" r="20"/><circle cx="27" cy="60" r="20"/><circle cx="73" cy="60" r="20"/><path d="M40 40h20v24H40zM46 62c0 16-5 27-13 34h34c-8-7-13-18-13-34z"/></symbol>
-  </defs>
-</svg>
-<div id="app">
-  <header id="hud">
-    <div class="title">Classic Solitaire</div>
-    <div class="stats">
-      <div class="stat"><small>Time</small><b id="tTime">0:00</b></div>
-      <div class="stat"><small>Moves</small><b id="tMoves">0</b></div>
-      <div class="stat"><small>Score</small><b id="tScore">0</b></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="su-0" viewBox="0 0 100 100"><path d="M50 5C63 25 92 39 92 60c0 14-10 22-22 22-8 0-14-4-17-10 1 10 5 18 13 22H34c8-4 12-12 13-22-3 6-9 10-17 10C18 82 8 74 8 60 8 39 37 25 50 5z"/></symbol>
+      <symbol id="su-1" viewBox="0 0 100 100"><path d="M50 90C20 68 6 51 6 32 6 18 17 8 30 8c10 0 16 6 20 14 4-8 10-14 20-14 13 0 24 10 24 24 0 19-14 36-44 58z"/></symbol>
+      <symbol id="su-2" viewBox="0 0 100 100"><path d="M50 4l37 46-37 46-37-46z"/></symbol>
+      <symbol id="su-3" viewBox="0 0 100 100"><circle cx="50" cy="28" r="19"/><circle cx="27" cy="58" r="19"/><circle cx="73" cy="58" r="19"/><path d="M45 50h10c0 20 4 32 13 44H32c9-12 13-24 13-44z"/></symbol>
+    </defs>
+  </svg>
+  <main id="app">
+    <div id="hud" class="hud">
+      <div class="hud-side">
+        <button id="btn-undo" class="pp-iconbtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M8.5 5 4 9.5 8.5 14"/><path class="ln" d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
+        </button>
+        <button id="btn-hint" class="pp-iconbtn" type="button" aria-label="Hint" title="Hint (H)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1 .8 1.7V17h6v-1c0-.7.3-1.2.8-1.7A6.5 6.5 0 0 0 12 2.5z"/><rect x="9" y="18.5" width="6" height="2.2" rx="1.1"/></svg>
+        </button>
+      </div>
+      <div id="stats" class="stats" aria-live="off">
+        <span>Score <b id="st-score">0</b></span>
+        <span>Moves <b id="st-moves">0</b></span>
+        <span>Time <b id="st-time">0:00</b></span>
+      </div>
+      <div class="hud-side">
+        <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+        </button>
+        <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+        </button>
+      </div>
     </div>
-    <div class="btns">
-      <button class="ib" id="bUndo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
-      <button class="ib" id="bPause" aria-label="Pause" title="Pause (P)"><svg viewBox="0 0 24 24"><rect class="fillw" x="6" y="5" width="4" height="14" rx="1"/><rect class="fillw" x="14" y="5" width="4" height="14" rx="1"/></svg></button>
-      <button class="ib" id="bNew" aria-label="New game" title="New game (N)"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+
+    <div id="board" class="board" aria-label="Solitaire table"></div>
+
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#eef0f6"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#6a4af0" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fff" stroke="#c9c8d6" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">Classic Solitaire</h1>
+            <p class="pp-start-lead">Klondike patience: build the four suits from Ace to King.</p>
+          </div>
+        </header>
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" viewBox="0 0 160 90" aria-hidden="true"><rect x="14" y="10" width="16" height="22" rx="3" fill="#6a4af0"/><rect x="34" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><g fill="none" stroke="#9aa3c7" stroke-dasharray="3 2"><rect x="74" y="10.5" width="16" height="22" rx="3"/><rect x="94" y="10.5" width="16" height="22" rx="3"/><rect x="114" y="10.5" width="16" height="22" rx="3"/></g><rect x="134" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><use href="#su-1" x="137" y="16" width="10" height="10" fill="#c4232d"/><g fill="#6a4af0"><rect x="14" y="40" width="16" height="22" rx="3"/><rect x="34" y="40" width="16" height="22" rx="3"/><rect x="54" y="40" width="16" height="22" rx="3"/><rect x="74" y="40" width="16" height="22" rx="3"/><rect x="34" y="44" width="16" height="22" rx="3"/><rect x="54" y="44" width="16" height="22" rx="3"/><rect x="74" y="44" width="16" height="22" rx="3"/></g><g fill="#fff" stroke="#c9c8d6"><rect x="14" y="44" width="16" height="22" rx="3"/><rect x="34" y="48" width="16" height="22" rx="3"/><rect x="54" y="52" width="16" height="22" rx="3"/><rect x="54" y="60" width="16" height="22" rx="3"/><rect x="74" y="48" width="16" height="22" rx="3"/><rect x="94" y="40" width="16" height="22" rx="3"/><rect x="114" y="40" width="16" height="22" rx="3"/><rect x="134" y="40" width="16" height="22" rx="3"/></g><use href="#su-0" x="57" y="65" width="10" height="10" fill="#1b1b29"/><use href="#su-2" x="117" y="46" width="10" height="10" fill="#c4232d"/><use href="#su-3" x="17" y="50" width="10" height="10" fill="#1b1b29"/></svg>
+            <h2 class="pp-mode-title">Klondike</h2>
+            <p class="pp-mode-text">Stack down in alternating colors. Drag a card, or tap it to move it.</p>
+            <div class="pp-seg" role="group" aria-label="Cards dealt from the stock">
+              <button class="seg-btn" type="button" data-draw="1">Draw 1</button>
+              <button class="seg-btn" type="button" data-draw="3">Draw 3</button>
+            </div>
+            <button id="btn-play" class="pp-btn primary" type="button">Play</button>
+            <button id="btn-new" class="pp-btn hidden" type="button">New deal</button>
+          </article>
+        </div>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#eef0f6"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#6a4af0" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fff" stroke="#c9c8d6" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h1 id="ov-name" class="pp-title">Classic Solitaire</h1>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <div id="actions" class="pp-actions"></div>
+      </div>
     </div>
-  </header>
-  <main id="board">
-    <button id="auto">Auto Finish</button>
   </main>
-</div>
 
-<div class="ov" id="ovPause"><div class="panel"><h2>Paused</h2><p>The clock is stopped.</p><div class="pb"><button class="btn" id="bResume">Resume</button></div></div></div>
-<div class="ov" id="ovNew"><div class="panel"><h2>New game?</h2><p>Your current game will be lost.</p><div class="pb"><button class="btn sec" id="bCancel">Cancel</button><button class="btn" id="bConfirm">Deal again</button></div></div></div>
-<div class="ov" id="ovWin"><canvas id="confetti"></canvas><div class="panel"><h2>You win!</h2><p>All four foundations are complete.</p><div class="rows" id="winRows"></div><div class="pb"><button class="btn" id="bAgain">Play again</button></div></div></div>
-
-<script>
-(function () {
-  'use strict';
-  var KEY_GAME = 'solitario:game', KEY_STATS = 'solitario:stats';
-  var RANKS = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'];
-  var FACE = { 11: 'J', 12: 'Q', 13: 'K' };
-  var $ = function (id) { return document.getElementById(id); };
-  var board = $('board'), autoBtn = $('auto');
-
-  function suit(c) { return (c / 13) | 0; }
-  function rank(c) { return c % 13 + 1; }
-  function isRed(c) { var s = suit(c); return s === 1 || s === 2; }
-
-  // ---------- storage ----------
-  function load(k) { try { var v = localStorage.getItem(k); return v ? JSON.parse(v) : null; } catch (e) { return null; } }
-  function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  var stats = load(KEY_STATS) || { played: 0, won: 0, best: 0, bestTime: 0 };
-
-  // ---------- state ----------
-  var S, hist = [], paused = false, timerId = 0, autoRunning = false;
-
-  function fresh() {
-    var deck = [], i, j, t;
-    for (i = 0; i < 52; i++) deck.push(i);
-    for (i = deck.length - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = deck[i]; deck[i] = deck[j]; deck[j] = t; }
-    var s = { stock: [], waste: [], found: [[], [], [], []], tab: [[], [], [], [], [], [], []], up: [], score: 0, moves: 0, time: 0, won: false, counted: false };
-    for (i = 0; i < 52; i++) s.up.push(false);
-    for (var row = 0; row < 7; row++) for (var p = row; p < 7; p++) s.tab[p].push(deck.pop());
-    for (p = 0; p < 7; p++) s.up[s.tab[p][s.tab[p].length - 1]] = true;
-    s.stock = deck;
-    return s;
-  }
-  function valid(s) {
-    if (!s || !s.tab || s.tab.length !== 7 || !s.found || s.found.length !== 4 || !s.up) return false;
-    var n = s.stock.length + s.waste.length;
-    s.found.forEach(function (f) { n += f.length; }); s.tab.forEach(function (t) { n += t.length; });
-    return n === 52;
-  }
-  function save() { store(KEY_GAME, S); }
-  function snapshot() {
-    hist.push(JSON.stringify({ stock: S.stock, waste: S.waste, found: S.found, tab: S.tab, up: S.up, score: S.score }));
-    if (hist.length > 300) hist.shift();
-  }
-  function addScore(d) { S.score = Math.max(0, S.score + d); }
-
-  // ---------- timer ----------
-  function startTimer() {
-    if (timerId || paused || S.won) return;
-    timerId = setInterval(function () {
-      S.time++;
-      if (S.time % 10 === 0) addScore(-2);
-      hud();
-      if (S.time % 5 === 0) save();
-    }, 1000);
-  }
-  function stopTimer() { clearInterval(timerId); timerId = 0; }
-  function began() {
-    if (!S.counted) { S.counted = true; stats.played++; store(KEY_STATS, stats); }
-    startTimer();
-  }
-  document.addEventListener('visibilitychange', function () {
-    if (document.hidden) { stopTimer(); save(); }
-    else if (S.counted && !S.won && !paused) startTimer();
-  });
-
-  // ---------- rules ----------
-  function where(c) {
-    var i, j;
-    if ((i = S.stock.indexOf(c)) >= 0) return { t: 'stock', p: 0, i: i };
-    if ((i = S.waste.indexOf(c)) >= 0) return { t: 'waste', p: 0, i: i };
-    for (j = 0; j < 4; j++) if ((i = S.found[j].indexOf(c)) >= 0) return { t: 'found', p: j, i: i };
-    for (j = 0; j < 7; j++) if ((i = S.tab[j].indexOf(c)) >= 0) return { t: 'tab', p: j, i: i };
-    return null;
-  }
-  function pileOf(l) { return l.t === 'stock' ? S.stock : l.t === 'waste' ? S.waste : l.t === 'found' ? S.found[l.p] : S.tab[l.p]; }
-  function movable(l) {
-    var pile = pileOf(l);
-    if (l.t === 'stock') return false;
-    if (l.t === 'tab') return S.up[pile[l.i]];
-    return l.i === pile.length - 1;
-  }
-  function canFound(c, f) { return suit(c) === f && S.found[f].length === rank(c) - 1; }
-  function canTab(c, t) {
-    var pile = S.tab[t];
-    if (!pile.length) return rank(c) === 13;
-    var top = pile[pile.length - 1];
-    return S.up[top] && isRed(top) !== isRed(c) && rank(top) === rank(c) + 1;
-  }
-  function legal(from, dest) {
-    var pile = pileOf(from), c = pile[from.i], n = pile.length - from.i;
-    if (dest.t === from.t && dest.p === from.p) return false;
-    if (dest.t === 'found') return n === 1 && canFound(c, dest.p);
-    if (dest.t === 'tab') return canTab(c, dest.p);
-    return false;
-  }
-  function doMove(from, dest) {
-    if (!legal(from, dest)) return false;
-    snapshot();
-    var src = pileOf(from), cards = src.splice(from.i), dst = dest.t === 'found' ? S.found[dest.p] : S.tab[dest.p];
-    Array.prototype.push.apply(dst, cards);
-    if (from.t === 'waste') addScore(dest.t === 'found' ? 10 : 5);
-    else if (from.t === 'found') addScore(-15);
-    else if (dest.t === 'found') addScore(10);
-    if (from.t === 'tab' && src.length && !S.up[src[src.length - 1]]) { S.up[src[src.length - 1]] = true; addScore(5); }
-    S.moves++;
-    began();
-    afterAction();
-    return true;
-  }
-  function dealStock() {
-    if (S.won) return;
-    if (S.stock.length) {
-      snapshot();
-      var c = S.stock.pop(); S.up[c] = true; S.waste.push(c); S.moves++;
-    } else if (S.waste.length) {
-      snapshot();
-      S.stock = S.waste.reverse(); S.waste = [];
-      S.stock.forEach(function (c) { S.up[c] = false; });
-      addScore(-100);
-    } else return;
-    began();
-    afterAction();
-  }
-  // Best destination for a tap / double-click.
-  function autoDest(from) {
-    var pile = pileOf(from), c = pile[from.i], i, t;
-    if (from.i === pile.length - 1 && from.t !== 'found' && canFound(c, suit(c))) return { t: 'found', p: suit(c) };
-    var empty = null;
-    for (i = 1; i <= 7; i++) {
-      t = from.t === 'tab' ? (from.p + i) % 7 : i - 1;
-      if (from.t === 'tab' && t === from.p) continue;
-      if (!canTab(c, t)) continue;
-      if (S.tab[t].length) return { t: 'tab', p: t };
-      // moving a King that already sits at the bottom of a column to another empty column is pointless
-      if (!(from.t === 'tab' && from.i === 0) && empty === null) empty = { t: 'tab', p: t };
-    }
-    return empty;
-  }
-  function undo() {
-    if (!hist.length || S.won || autoRunning) return;
-    var h = JSON.parse(hist.pop());
-    S.stock = h.stock; S.waste = h.waste; S.found = h.found; S.tab = h.tab; S.up = h.up; S.score = h.score; S.moves++;
-    afterAction();
-  }
-  function canAutoFinish() {
-    if (S.won || S.stock.length || S.waste.length) return false;
-    for (var t = 0; t < 7; t++) for (var i = 0; i < S.tab[t].length; i++) if (!S.up[S.tab[t][i]]) return false;
-    return true;
-  }
-  function afterAction() {
-    var total = 0;
-    S.found.forEach(function (f) { total += f.length; });
-    if (total === 52 && !S.won) win();
-    save();
-    render();
-  }
-  function autoFinish() {
-    if (autoRunning) return;
-    autoRunning = true;
-    autoBtn.classList.remove('on');
-    began();
-    (function step() {
-      if (S.won) { autoRunning = false; return; }
-      var best = null;
-      for (var t = 0; t < 7; t++) {
-        var p = S.tab[t]; if (!p.length) continue;
-        var c = p[p.length - 1];
-        if (canFound(c, suit(c)) && (!best || rank(c) < rank(best.c))) best = { c: c, t: t, i: p.length - 1 };
-      }
-      if (!best) { autoRunning = false; render(); return; }
-      doMove({ t: 'tab', p: best.t, i: best.i }, { t: 'found', p: suit(best.c) });
-      setTimeout(step, 85);
-    })();
-  }
-  function win() {
-    S.won = true;
-    stopTimer();
-    var bonus = S.time >= 30 ? Math.floor(700000 / S.time) : 0;
-    S.score += bonus;
-    stats.won++;
-    var newBest = S.score > stats.best;
-    if (newBest) stats.best = S.score;
-    if (!stats.bestTime || S.time < stats.bestTime) stats.bestTime = S.time;
-    store(KEY_STATS, stats);
-    hist = [];
-    $('winRows').innerHTML =
-      row('Time', fmt(S.time)) + row('Moves', S.moves) + row('Time bonus', '+' + bonus) +
-      '<div><span>Final score</span><b' + (newBest ? ' class="new"' : '') + '>' + S.score + (newBest ? ' (new best!)' : '') + '</b></div>' +
-      row('Best score', stats.best) + row('Games won', stats.won + ' of ' + stats.played);
-    setTimeout(function () { $('ovWin').classList.add('on'); confetti.start(); }, 650);
-  }
-  function row(a, b) { return '<div><span>' + a + '</span><b>' + b + '</b></div>'; }
-  function fmt(t) { var m = Math.floor(t / 60), s = t % 60; return m + ':' + (s < 10 ? '0' : '') + s; }
-
-  function newGame() {
-    stopTimer();
-    confetti.stop();
-    ['ovWin', 'ovNew', 'ovPause'].forEach(function (id) { $(id).classList.remove('on'); });
-    paused = false; autoRunning = false;
-    S = fresh(); hist = [];
-    save();
-    dealAnimation();
-  }
-
-  // ---------- layout ----------
-  var L = null, els = [], slots = {};
-  function makeCard(c) {
-    var d = document.createElement('div'), r = rank(c), s = suit(c), use = '<svg viewBox="0 0 100 100"><use href="#s' + s + '"/></svg>';
-    d.className = 'card ' + (isRed(c) ? 'r' : 'k') + (r === 1 ? ' ace' : '');
-    d.dataset.c = c;
-    var mid = r > 10 ? '<div class="fc"><b>' + FACE[r] + '</b>' + use + '</div>' : '<svg class="pip" viewBox="0 0 100 100"><use href="#s' + s + '"/></svg>';
-    var ix = RANKS[r - 1] + use;
-    d.innerHTML = '<div class="f"><div class="ix">' + ix + '</div>' + mid + '<div class="ix ix2">' + ix + '</div></div>';
-    board.appendChild(d);
-    return d;
-  }
-  function makeSlot(cls, inner) {
-    var d = document.createElement('div'); d.className = 'slot ' + cls; d.innerHTML = inner || ''; board.appendChild(d); return d;
-  }
-  function build() {
-    for (var c = 0; c < 52; c++) els.push(makeCard(c));
-    slots.stock = makeSlot('stock', '<svg viewBox="0 0 100 100"><path d="M78 38A30 30 0 1 0 80 62"/><path d="M80 18v22H58"/></svg>');
-    slots.waste = makeSlot('waste');
-    slots.found = []; slots.tab = [];
-    for (var f = 0; f < 4; f++) slots.found.push(makeSlot('found', '<svg viewBox="0 0 100 100"><use href="#s' + f + '"/></svg>'));
-    for (var t = 0; t < 7; t++) slots.tab.push(makeSlot('tab'));
-  }
-  function layout() {
-    var W = board.clientWidth, H = board.clientHeight, pad = 8;
-    var cwStd = Math.min((W - 2 * pad) / 7.7, (H - 2 * pad) / 5.6);
-    var cwSide = Math.min((W - 2 * pad) / 11.5, (H - 2 * pad) / 4.3);
-    var side = cwSide > cwStd * 1.12;
-    var cw = Math.floor(side ? cwSide : cwStd);
-    cw = Math.max(24, Math.min(cw, 190));
-    var ch = Math.round(cw * 1.4), g = Math.round(cw * 0.11), i;
-    var l = { cw: cw, ch: ch, side: side, found: [], tab: [] };
-    if (!side) {
-      var bw = 7 * cw + 6 * g, ox = Math.round((W - bw) / 2), y0 = pad + Math.round(cw * 0.04);
-      var col = function (k) { return ox + k * (cw + g); };
-      l.stock = { x: col(0), y: y0 }; l.waste = { x: col(1), y: y0 };
-      for (i = 0; i < 4; i++) l.found.push({ x: col(3 + i), y: y0 });
-      var ty = y0 + ch + Math.round(cw * 0.28);
-      for (i = 0; i < 7; i++) l.tab.push({ x: col(i), y: ty });
-    } else {
-      var sep = Math.round(cw * 0.3), bw2 = 10 * cw + 7 * g + 2 * sep + g, ox2 = Math.round((W - bw2) / 2), y1 = pad;
-      l.stock = { x: ox2, y: y1 }; l.waste = { x: ox2, y: y1 + ch + g };
-      var tx = ox2 + cw + sep;
-      for (i = 0; i < 7; i++) l.tab.push({ x: tx + i * (cw + g), y: y1 });
-      var fx = tx + 7 * (cw + g) - g + sep;
-      for (i = 0; i < 4; i++) l.found.push({ x: fx + (i % 2) * (cw + g), y: y1 + Math.floor(i / 2) * (ch + g) });
-    }
-    l.bottom = H - pad;
-    board.style.setProperty('--cw', cw + 'px');
-    board.style.setProperty('--ch', ch + 'px');
-    board.classList.toggle('big', cw >= 66);
-    L = l;
-    place(slots.stock, l.stock); place(slots.waste, l.waste);
-    for (i = 0; i < 4; i++) place(slots.found[i], l.found[i]);
-    for (i = 0; i < 7; i++) place(slots.tab[i], l.tab[i]);
-  }
-  function place(el, p) { el.style.width = L.cw + 'px'; el.style.height = L.ch + 'px'; el.style.transform = 'translate(' + p.x + 'px,' + p.y + 'px)'; }
-  function setPos(el, x, y, z) { el.style.transform = 'translate(' + x + 'px,' + y + 'px)'; el.style.zIndex = z; el._x = x; el._y = y; }
-  function tabOffsets(t) {
-    var p = S.tab[t], down = 0, up = 0, i;
-    for (i = 0; i < p.length; i++) { if (S.up[p[i]]) up++; else down++; }
-    var dOff = L.ch * 0.12, uOff = L.ch * (L.cw < 60 ? 0.3 : 0.27);
-    var avail = L.bottom - L.tab[t].y - L.ch;
-    var need = down * dOff + Math.max(0, up - 1) * uOff;
-    if (need > avail && need > 0) {
-      var k = Math.max(0, avail) / need; dOff *= k; uOff *= k;
-    }
-    return { d: dOff, u: uOff };
-  }
-  function cardPos(c) {
-    var l = where(c);
-    if (l.t === 'stock') return { x: L.stock.x, y: L.stock.y, z: 10 + l.i };
-    if (l.t === 'waste') return { x: L.waste.x, y: L.waste.y, z: 100 + l.i };
-    if (l.t === 'found') return { x: L.found[l.p].x, y: L.found[l.p].y, z: 200 + l.i };
-    var o = tabOffsets(l.p), y = L.tab[l.p].y, p = S.tab[l.p];
-    for (var i = 0; i < l.i; i++) y += S.up[p[i]] ? o.u : o.d;
-    return { x: L.tab[l.p].x, y: Math.round(y), z: 300 + l.i };
-  }
-  var draggingFrom = null;
-  function render() {
-    if (!L) layout();
-    for (var c = 0; c < 52; c++) {
-      var e = els[c], p = cardPos(c);
-      e.classList.toggle('down', !S.up[c]);
-      e.classList.toggle('stockc', where(c).t === 'stock');
-      e.classList.remove('drag');
-      setPos(e, p.x, p.y, p.z);
-    }
-    hud();
-    autoBtn.classList.toggle('on', canAutoFinish() && !autoRunning);
-  }
-  function hud() {
-    $('tTime').textContent = fmt(S.time);
-    $('tMoves').textContent = S.moves;
-    $('tScore').textContent = S.score;
-    $('bUndo').disabled = !hist.length || S.won;
-  }
-  function dealAnimation() {
-    board.classList.add('noanim');
-    for (var c = 0; c < 52; c++) { els[c].classList.add('down'); setPos(els[c], L.stock.x, L.stock.y, 10 + c); els[c].style.transitionDelay = ''; }
-    void board.offsetWidth;
-    board.classList.remove('noanim');
-    var order = 0;
-    for (var row = 0; row < 7; row++) for (var t = row; t < 7; t++) { els[S.tab[t][row]].style.transitionDelay = (order++ * 22) + 'ms'; }
-    render();
-    setTimeout(function () { for (var c = 0; c < 52; c++) els[c].style.transitionDelay = ''; }, 900);
-  }
-
-  // ---------- input ----------
-  var drag = null, lastTap = { c: -1, t: 0 };
-  function anyOverlay() { return document.querySelector('.ov.on'); }
-  board.addEventListener('pointerdown', function (e) {
-    if (e.button > 0 || drag || anyOverlay() || autoRunning || S.won) return;
-    if (e.target.closest('#auto')) return;
-    var ce = e.target.closest('.card'), se = e.target.closest('.slot');
-    var info = { id: e.pointerId, sx: e.clientX, sy: e.clientY, moved: false, kind: null, t0: performance.now() };
-    if ((ce && where(+ce.dataset.c).t === 'stock') || se === slots.stock) info.kind = 'stock';
-    else if (ce) {
-      var c = +ce.dataset.c, l = where(c);
-      if (!movable(l)) return;
-      info.kind = 'card'; info.from = l;
-      info.cards = pileOf(l).slice(l.i).map(function (k) { return els[k]; });
-      info.base = info.cards.map(function (el) { return { x: el._x, y: el._y }; });
-    } else return;
-    drag = info;
-    try { board.setPointerCapture(e.pointerId); } catch (err) {}
-    e.preventDefault();
-  });
-  board.addEventListener('pointermove', function (e) {
-    if (!drag || e.pointerId !== drag.id || drag.kind !== 'card') return;
-    var dx = e.clientX - drag.sx, dy = e.clientY - drag.sy;
-    if (!drag.moved && dx * dx + dy * dy < 49) return;
-    if (!drag.moved) { drag.moved = true; draggingFrom = drag.from; drag.cards.forEach(function (el) { el.classList.add('drag'); }); }
-    drag.cards.forEach(function (el, i) { setPos(el, drag.base[i].x + dx, drag.base[i].y + dy, 1000 + i); });
-    highlight(dropTarget());
-  });
-  function finish(e, cancel) {
-    if (!drag || e.pointerId !== drag.id) return;
-    var d = drag; drag = null; draggingFrom = null;
-    highlight(null);
-    if (cancel) { render(); return; }
-    if (d.kind === 'stock') { dealStock(); return; }
-    if (d.moved) {
-      var tgt = dropTarget(d);
-      if (!tgt || !doMove(d.from, tgt)) render();
-      return;
-    }
-    // tap: send the card to the best place
-    var c = +d.cards[0].dataset.c, now = performance.now();
-    if (lastTap.c === c && now - lastTap.t < 350) return; // ignore the 2nd half of a double-click
-    lastTap = { c: c, t: now };
-    if (d.from.t === 'found') return;
-    var dest = autoDest(d.from);
-    if (!dest || !doMove(d.from, dest)) shake(d.cards[0]);
-  }
-  board.addEventListener('pointerup', function (e) { finish(e, false); });
-  board.addEventListener('pointercancel', function (e) { finish(e, true); });
-  board.addEventListener('contextmenu', function (e) { e.preventDefault(); });
-  function shake(el) { el.classList.remove('shake'); void el.offsetWidth; el.classList.add('shake'); setTimeout(function () { el.classList.remove('shake'); }, 320); }
-  function dropTarget(d) {
-    d = d || drag;
-    if (!d || !d.moved) return null;
-    var top = d.cards[0], x = top._x, y = top._y, w = L.cw, h = L.ch, best = null, bestA = 0, i;
-    function test(dest, rx, ry, rw, rh) {
-      var ox = Math.min(x + w, rx + rw) - Math.max(x, rx), oy = Math.min(y + h, ry + rh) - Math.max(y, ry);
-      if (ox <= 0 || oy <= 0) return;
-      var a = ox * oy;
-      if (a > bestA && legal(d.from, dest)) { bestA = a; best = dest; }
-    }
-    for (i = 0; i < 4; i++) test({ t: 'found', p: i }, L.found[i].x, L.found[i].y, w, h);
-    for (i = 0; i < 7; i++) {
-      var p = S.tab[i], ty = L.tab[i].y, last = p.length ? els[p[p.length - 1]] : null;
-      var endY = last && !(d.from.t === 'tab' && d.from.p === i) ? last._y : ty;
-      test({ t: 'tab', p: i }, L.tab[i].x - L.cw * 0.1, ty, w * 1.2, endY - ty + h * 1.3);
-    }
-    return best;
-  }
-  var hot = null;
-  function highlight(t) {
-    if (hot) { hot.forEach(function (el) { el.classList.remove('hint'); el.classList.remove('hot'); }); hot = null; }
-    if (!t) return;
-    var pile = t.t === 'found' ? S.found[t.p] : S.tab[t.p];
-    var el = pile.length ? els[pile[pile.length - 1]] : (t.t === 'found' ? slots.found[t.p] : slots.tab[t.p]);
-    el.classList.add(pile.length ? 'hint' : 'hot');
-    hot = [el];
-  }
-
-  // ---------- buttons / keys ----------
-  function setPaused(p) {
-    if (S.won && p) return;
-    paused = p;
-    $('ovPause').classList.toggle('on', p);
-    if (p) { stopTimer(); save(); } else if (S.counted) startTimer();
-  }
-  function askNew() {
-    if (S.moves > 0 && !S.won) { stopTimer(); $('ovNew').classList.add('on'); }
-    else newGame();
-  }
-  $('bUndo').addEventListener('click', undo);
-  $('bPause').addEventListener('click', function () { setPaused(!paused); });
-  $('bResume').addEventListener('click', function () { setPaused(false); });
-  $('bNew').addEventListener('click', askNew);
-  $('bCancel').addEventListener('click', function () { $('ovNew').classList.remove('on'); if (S.counted && !paused) startTimer(); });
-  $('bConfirm').addEventListener('click', newGame);
-  $('bAgain').addEventListener('click', newGame);
-  autoBtn.addEventListener('click', autoFinish);
-  window.addEventListener('keydown', function (e) {
-    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); if (!anyOverlay()) undo(); return; }
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    var k = e.key.toLowerCase();
-    if (k === 'u' && !anyOverlay()) undo();
-    else if (k === 'p' || k === 'escape') { if (!$('ovWin').classList.contains('on') && !$('ovNew').classList.contains('on')) setPaused(!paused); }
-    else if ((k === ' ' || k === 'd') && !anyOverlay()) { e.preventDefault(); dealStock(); }
-    else if (k === 'n' && !anyOverlay()) askNew();
-  });
-
-  // ---------- confetti ----------
-  var confetti = (function () {
-    var cv = $('confetti'), ctx = cv.getContext('2d'), parts = [], raf = 0, w = 0, h = 0, dpr = 1;
-    var COLS = ['#ffd23f', '#ffffff', '#ff7a59', '#4dd4ff', '#7cf29c', '#ff5fa2'];
-    function size() { dpr = Math.min(2, window.devicePixelRatio || 1); w = innerWidth; h = innerHeight; cv.width = w * dpr; cv.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }
-    function spawn(p, top) {
-      p.x = Math.random() * w; p.y = top ? Math.random() * h * 0.9 - h * 0.35 : -20;
-      p.vx = (Math.random() - 0.5) * 1.6; p.vy = 1.6 + Math.random() * 2.6;
-      p.r = Math.random() * 6.28; p.vr = (Math.random() - 0.5) * 0.25;
-      p.s = 5 + Math.random() * 6; p.c = COLS[(Math.random() * COLS.length) | 0]; p.ph = Math.random() * 6.28;
-      return p;
-    }
-    function frame() {
-      ctx.clearRect(0, 0, w, h);
-      for (var i = 0; i < parts.length; i++) {
-        var p = parts[i];
-        p.ph += 0.05; p.x += p.vx + Math.sin(p.ph) * 0.8; p.y += p.vy; p.r += p.vr;
-        if (p.y > h + 20) spawn(p, false);
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.scale(1, Math.cos(p.ph * 2));
-        ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s * 0.3, p.s, p.s * 0.6); ctx.restore();
-      }
-      raf = requestAnimationFrame(frame);
-    }
-    return {
-      start: function () {
-        size(); cv.style.display = 'block'; parts = [];
-        var n = Math.min(160, Math.round(w * h / 6000) + 40);
-        for (var i = 0; i < n; i++) parts.push(spawn({}, true));
-        cancelAnimationFrame(raf); raf = requestAnimationFrame(frame);
-      },
-      stop: function () { cancelAnimationFrame(raf); raf = 0; cv.style.display = 'none'; parts = []; },
-      resize: function () { if (raf) size(); }
-    };
-  })();
-
-  // ---------- resize ----------
-  var rzT = 0;
-  function onResize() {
-    document.body.classList.toggle('short', innerHeight < 450);
-    board.classList.add('noanim');
-    layout(); render();
-    confetti.resize();
-    clearTimeout(rzT);
-    rzT = setTimeout(function () { board.classList.remove('noanim'); }, 60);
-  }
-  window.addEventListener('resize', onResize);
-  window.addEventListener('orientationchange', function () { setTimeout(onResize, 120); });
-
-  // ---------- boot ----------
-  build();
-  document.body.classList.toggle('short', innerHeight < 450);
-  layout();
-  var saved = load(KEY_GAME);
-  if (saved && valid(saved) && !saved.won) {
-    S = saved;
-    board.classList.add('noanim'); render(); void board.offsetWidth;
-    setTimeout(function () { board.classList.remove('noanim'); }, 30);
-  } else {
-    S = fresh(); save();
-    dealAnimation();
-  }
-})();
-</script>
+  <script src="game.js"></script>
 </body>
 </html>
