@@ -44,6 +44,7 @@
     </div>
 
     <div id="board" class="board" aria-label="Solitaire table"></div>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
 
     <section id="start" class="pp-start" aria-labelledby="start-title">
       <div class="pp-start-inner">
@@ -58,7 +59,7 @@
           <article class="pp-mode">
             <svg class="pp-mode-art" viewBox="0 0 160 90" aria-hidden="true"><rect x="14" y="10" width="16" height="22" rx="3" fill="#6a4af0"/><rect x="34" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><g fill="none" stroke="#9aa3c7" stroke-dasharray="3 2"><rect x="74" y="10.5" width="16" height="22" rx="3"/><rect x="94" y="10.5" width="16" height="22" rx="3"/><rect x="114" y="10.5" width="16" height="22" rx="3"/></g><rect x="134" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><use href="#su-1" x="137" y="16" width="10" height="10" fill="#c4232d"/><g fill="#6a4af0"><rect x="14" y="40" width="16" height="22" rx="3"/><rect x="34" y="40" width="16" height="22" rx="3"/><rect x="54" y="40" width="16" height="22" rx="3"/><rect x="74" y="40" width="16" height="22" rx="3"/><rect x="34" y="44" width="16" height="22" rx="3"/><rect x="54" y="44" width="16" height="22" rx="3"/><rect x="74" y="44" width="16" height="22" rx="3"/></g><g fill="#fff" stroke="#c9c8d6"><rect x="14" y="44" width="16" height="22" rx="3"/><rect x="34" y="48" width="16" height="22" rx="3"/><rect x="54" y="52" width="16" height="22" rx="3"/><rect x="54" y="60" width="16" height="22" rx="3"/><rect x="74" y="48" width="16" height="22" rx="3"/><rect x="94" y="40" width="16" height="22" rx="3"/><rect x="114" y="40" width="16" height="22" rx="3"/><rect x="134" y="40" width="16" height="22" rx="3"/></g><use href="#su-0" x="57" y="65" width="10" height="10" fill="#1b1b29"/><use href="#su-2" x="117" y="46" width="10" height="10" fill="#c4232d"/><use href="#su-3" x="17" y="50" width="10" height="10" fill="#1b1b29"/></svg>
             <h2 class="pp-mode-title">Klondike</h2>
-            <p class="pp-mode-text">Stack down in alternating colors. Drag a card, or tap it to move it.</p>
+            <p class="pp-mode-text">Stack down in alternating colors. Drag a card, tap it, or use the arrow keys and Enter.</p>
             <div class="pp-seg" role="group" aria-label="Cards dealt from the stock">
               <button class="seg-btn" type="button" data-draw="1">Draw 1</button>
               <button class="seg-btn" type="button" data-draw="3">Draw 3</button>
@@ -72,7 +73,7 @@
     </section>
 
     <div id="overlay" class="pp-overlay hidden">
-      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+      <div class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="ov-name">
         <div class="pp-head">
           <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#eef0f6"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#6a4af0" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fff" stroke="#c9c8d6" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>

@@ -159,7 +159,10 @@ html, body {
 #overlay { z-index: 9000; }
 .pp-start { z-index: 9100; }
 .pp-mode .pp-btn.hidden { display: none; }
-@media (prefers-reduced-motion: reduce) { .card { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card.shake { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.card.cursor, .slot.cursor { outline: 3px solid #f5b301; outline-offset: 3px; }
+.card.selected { outline: 3px solid var(--hint); outline-offset: 2px; transform: translateY(-5px); }
 /* una sola scheda: il menu resta stretto anche sugli schermi grandi */
 .pp-start-inner { width: min(500px, 100%); }
 .pp-mode-art * { vector-effect: non-scaling-stroke; }

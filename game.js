@@ -23,6 +23,8 @@
   const btnUndo = $('btn-undo'), btnHint = $('btn-hint'), btnPause = $('btn-pause'), btnSound = $('btn-sound');
   const stScore = $('st-score'), stMoves = $('st-moves'), stTime = $('st-time');
   const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
+  const srEl = $('sr-status');
+  const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   // ── state ─────────────────────────────────────────
   // G: the deal. Piles hold card objects {id, s, r, up}.
@@ -33,6 +35,10 @@
   let history = [];
   let auto = null;                // auto-finish timer
   let winAnim = null;
+  let cursor = { name: 't0', i: 0 };   // keyboard cursor
+  let selection = null;                // {from, i} picked up with Enter
+  let kbActive = false;
+  let suppressSave = false;            // screenshot/test arrangements never touch saves or stats
   const els = [];                 // card elements by id
   const slots = {};               // pile name -> slot element
   let L = null;                   // layout
@@ -46,6 +52,15 @@
   }
   const isRed = c => SUIT_RED[c.s];
   const top = p => p[p.length - 1];
+  const RANK_NAMES = ['', 'Ace', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'Jack', 'Queen', 'King'];
+  const cardName = c => RANK_NAMES[c.r] + ' of ' + SUIT_NAMES[c.s];
+  function announce(text) { srEl.textContent = ''; srEl.textContent = text; }
+  function pileName(name) {
+    if (name === 'stock') return 'the stock';
+    if (name === 'waste') return 'the waste';
+    if (name[0] === 'f') return 'a foundation';
+    return 'column ' + (+name[1] + 1);
+  }
 
   // ── sound ─────────────────────────────────────────
   let actx = null;
@@ -129,7 +144,7 @@
   function begin() {
     if (G.started) return;
     G.started = true;
-    const st = stats(); st.played++; saveStats(st);
+    if (!suppressSave) { const st = stats(); st.played++; saveStats(st); }
   }
 
   function move(from, i, to, fromAuto) {
@@ -147,6 +162,8 @@
     if (from[0] === 't' && src.length && !top(src).up) { top(src).up = true; addScore(5); flipped = true; }
     if (to[0] === 'f') sfx.found(); else sfx.place();
     if (flipped) sfx.flip();
+    if (!fromAuto) announce(cardName(cards[0]) + (cards.length > 1 ? ' with ' + (cards.length - 1) + ' more' : '') +
+      ' moved to ' + pileName(to) + '.' + (flipped ? ' ' + cardName(top(src)) + ' turned over.' : ''));
     after([to]);
     return true;
   }
@@ -158,10 +175,12 @@
     if (G.stock.length) {
       for (let k = 0; k < G.draw && G.stock.length; k++) { const c = G.stock.pop(); c.up = true; G.waste.push(c); }
       sfx.draw();
+      announce('Dealt ' + G.draw + (G.draw === 1 ? ' card' : ' cards') + '. ' + cardName(top(G.waste)) + ' on the waste.');
     } else {
       while (G.waste.length) { const c = G.waste.pop(); c.up = false; G.stock.push(c); }
       addScore(G.draw === 1 ? -100 : -20);
       sfx.flip();
+      announce('Waste turned back over onto the stock.');
     }
     G.moves++;
     after(['waste']);
@@ -173,6 +192,7 @@
     G.time = t;                     // il tempo non torna indietro
     G.moves++;
     sfx.place();
+    announce('Move undone. ' + G.moves + ' moves.');
     after([]);
   }
 
@@ -282,6 +302,7 @@
     const h = findHint();
     if (!h) {
       sfx.no();
+      announce('No useful moves left. Undo a few moves or start a new deal.');
       showPanel('No moves left', 'There are no useful moves on this table.\nUndo a few moves or start a new deal.', [
         ['New deal', () => startGame(G.draw), true],
         ['Undo last move', () => { hidePanels(); screen = 'playing'; undo(); }, false, !history.length],
@@ -297,6 +318,8 @@
       const dst = pile(h.to);
       if (dst.length) els[top(dst).id].classList.add('hint'); else slots[h.to].classList.add('hint');
     }
+    announce(h.stock ? 'Hint: deal from the stock.'
+      : 'Hint: move the ' + cardName(pile(h.from)[h.i]) + ' from ' + pileName(h.from) + ' to ' + pileName(h.to) + '.');
     hintTimer = setTimeout(clearHint, 1600);
   }
 
@@ -377,6 +400,7 @@
     if (c.r > 10) html += '<span class="pic">' + RANKS[c.r] + '</span>';
     else html += su.replace('%c', 'big');
     e.innerHTML = html;
+    e.setAttribute('role', 'img');
     e.setAttribute('aria-label', RANKS[c.r] + ' of ' + SUIT_NAMES[c.s]);
     return e;
   }
@@ -403,6 +427,7 @@
       for (let k = 0; k < p.length; k++) {
         const c = p[k], e = els[c.id];
         e.classList.toggle('down', !c.up);
+        e.setAttribute('aria-label', c.up ? cardName(c) : 'Face-down card');
         e.style.left = ps[k][0] + 'px';
         e.style.top = ps[k][1] + 'px';
         // cards that just moved fly above the others, then settle
@@ -412,6 +437,46 @@
     }
     if (lift.size) setTimeout(() => { if (G) for (const n of PILES) pile(n).forEach((c, k) => { if (!drag || !drag.ids.includes(c.id)) els[c.id].style.zIndex = 10 + k; }); }, 200);
     slots.stock.classList.toggle('spent', !G.waste.length);
+    paintCursor();
+  }
+  function cursorEl() {
+    const p = pile(cursor.name);
+    if (!p.length) return slots[cursor.name];
+    const i = cursor.name[0] === 't' ? Math.min(cursor.i, p.length - 1) : p.length - 1;
+    return els[p[i].id];
+  }
+  function paintCursor() {
+    board.querySelectorAll('.cursor, .selected').forEach(e => e.classList.remove('cursor', 'selected'));
+    if (!kbActive || screen !== 'playing' || !G) return;
+    const ce = cursorEl(); if (ce) ce.classList.add('cursor');
+    if (selection) pile(selection.from).slice(selection.i).forEach(c => els[c.id].classList.add('selected'));
+  }
+  function clampCursor() {
+    const p = pile(cursor.name);
+    cursor.i = cursor.name[0] === 't' ? Math.max(0, Math.min(cursor.i, p.length - 1)) : Math.max(0, p.length - 1);
+  }
+  function describeCursor() {
+    const p = pile(cursor.name);
+    if (cursor.name === 'stock') return p.length ? 'Stock, ' + p.length + ' cards. Press Enter to deal.' : 'Stock empty. Press Enter to turn the waste over.';
+    if (!p.length) return (cursor.name[0] === 'f' ? 'Empty foundation.' : cursor.name === 'waste' ? 'Waste empty.' : 'Empty column ' + (+cursor.name[1] + 1) + '. Only a King can go here.');
+    const i = cursor.name[0] === 't' ? Math.min(cursor.i, p.length - 1) : p.length - 1;
+    const c = p[i];
+    if (!c.up) return 'Face-down card, ' + pileName(cursor.name) + '.';
+    return cardName(c) + ', ' + pileName(cursor.name) + (selection ? '. Press Enter to drop the picked-up cards here.' : '.');
+  }
+  function invalidReason(from, i, to) {
+    const card = pile(from)[i];
+    if (to[0] === 'f') {
+      const f = pile(to);
+      if (i !== pile(from).length - 1) return 'Only the top card can go to a foundation.';
+      return f.length ? 'That foundation wants the ' + RANK_NAMES[top(f).r + 1] + ' of ' + SUIT_NAMES[top(f).s] + '.'
+                      : 'An empty foundation starts with an Ace.';
+    }
+    const t = top(pile(to));
+    if (!t) return 'Only a King can fill an empty column.';
+    if (!t.up) return 'That card is still face down.';
+    return cardName(card) + ' does not stack on ' + cardName(t) + ': it needs a ' +
+      (isRed(t) ? 'black ' : 'red ') + RANK_NAMES[card.r + 1] + '.';
   }
   function fmtTime(s) { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function updateHud() {
@@ -431,6 +496,7 @@
   }
   board.addEventListener('pointerdown', e => {
     audio();
+    if (kbActive || selection) { kbActive = false; selection = null; paintCursor(); }
     if (screen !== 'playing' || auto || drag) return;
     const ce = e.target.closest('.card'), se = e.target.closest('.slot');
     if (!ce) {
@@ -510,11 +576,13 @@
   function stats(draw) { return store.get('stats-' + (draw || (G ? G.draw : drawPref)), { played: 0, won: 0, best: 0, bestTime: 0 }); }
   function saveStats(st, draw) { store.set('stats-' + (draw || G.draw), st); }
   // only a started, unfinished deal is saved; a new deal or a win removes the save explicitly
-  function save() { if (G && !G.won && G.started && (screen === 'playing' || screen === 'paused')) store.set('save', G); }
+  function save() { if (!suppressSave && G && !G.won && G.started && (screen === 'playing' || screen === 'paused')) store.set('save', G); }
 
   function startGame(draw) {
     stopAuto(); stopWinAnim();
+    suppressSave = false; selection = null; kbActive = false; cursor = { name: 't0', i: 0 };
     newDeal(draw);
+    announce('New deal, draw ' + draw + '. Seven columns, four foundations to build from Ace to King.');
     screen = 'playing';
     hidePanels();
     render(); updateHud();
@@ -524,7 +592,9 @@
     const s = store.get('save', null);
     if (!s) { startGame(drawPref); return; }
     stopAuto(); stopWinAnim();
+    suppressSave = false; selection = null; kbActive = false; cursor = { name: 't0', i: 0 };
     G = s; history = [];
+    announce('Continued your saved game, draw ' + G.draw + ', ' + G.moves + ' moves so far.');
     screen = 'playing';
     hidePanels();
     render(); updateHud();
@@ -536,12 +606,16 @@
     const bonus = G.time >= 30 ? Math.round(700000 / G.time) : 0;
     G.score += bonus;
     updateHud();
-    const st = stats(); st.won++; st.played = Math.max(st.played, st.won);
+    const st = stats();
     const newBest = G.score > st.best;
-    if (newBest) st.best = G.score;
-    if (!st.bestTime || G.time < st.bestTime) st.bestTime = Math.floor(G.time);
-    saveStats(st);
-    store.del('save');
+    if (!suppressSave) {
+      st.won++; st.played = Math.max(st.played, st.won);
+      if (newBest) st.best = G.score;
+      if (!st.bestTime || G.time < st.bestTime) st.bestTime = Math.floor(G.time);
+      saveStats(st);
+      store.del('save');
+    }
+    announce('You win! Score ' + G.score + ', ' + G.moves + ' moves, ' + fmtTime(G.time) + '.');
     screen = 'over';
     sfx.win();
     const text = 'Score ' + G.score + (bonus ? ' (time bonus +' + bonus + ')' : '') + (newBest ? ' · new best!' : '') +
@@ -554,6 +628,7 @@
   // simple ending: the foundation cards jump off one at a time and bounce down the screen
   function winAnimation(done) {
     stopWinAnim();
+    if (REDUCED.matches) { done(); return; }
     const H = window.innerHeight, W = window.innerWidth;
     const fliers = [];
     let n = 0, t0 = performance.now(), last = t0;
@@ -630,7 +705,10 @@
   }
   function pause() {
     if (screen !== 'playing') return;
+    selection = null;
+    if (drag) { drag.ids.forEach(id => els[id].classList.remove('lift')); drag = null; render(); }
     screen = 'paused';
+    announce('Paused. Score ' + G.score + ', ' + G.moves + ' moves.');
     showPanel('Paused', 'Score ' + G.score + ' · ' + G.moves + ' moves · ' + fmtTime(G.time), [
       ['Resume', resume, true],
       ['New deal', () => startGame(G.draw)],
@@ -673,18 +751,62 @@
   // ── keyboard & buttons ───────────────────────────
   document.addEventListener('keydown', e => {
     const onButton = e.target && e.target.tagName === 'BUTTON';
+    if (e.code === 'KeyM' && !e.repeat) { setSound(!soundOn); announce(soundOn ? 'Sound on.' : 'Sound off.'); return; }
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
       e.preventDefault();
-      if (screen === 'playing') pause(); else if (screen === 'paused' && !overlay.classList.contains('hidden') && ovTitle.textContent === 'Paused') resume();
+      if (screen === 'playing' && e.code === 'Escape' && selection) {
+        selection = null; paintCursor(); announce('Selection cancelled.'); return;
+      }
+      if (screen === 'playing') pause();
+      else if (screen === 'paused' && !overlay.classList.contains('hidden') && ovTitle.textContent === 'Paused') resume();
       return;
     }
     if (screen !== 'playing') return;      // menus and panels: keyboard goes to the buttons
     if (onButton) e.target.blur();
-    if ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || e.code === 'KeyU' || e.code === 'Backspace') { e.preventDefault(); undo(); }
+    if (e.code.startsWith('Arrow')) {
+      e.preventDefault();
+      kbActive = true;
+      const topRow = ['stock', 'waste', null, 'f0', 'f1', 'f2', 'f3'];
+      const colOf = name => name[0] === 't' ? +name[1] : topRow.indexOf(name);
+      const col = colOf(cursor.name), inTab = cursor.name[0] === 't';
+      if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+        const d = e.code === 'ArrowLeft' ? -1 : 1;
+        let nc = col + d;
+        if (!inTab && nc === 2) nc += d;                    // the gap beside the waste
+        nc = Math.max(0, Math.min(6, nc));
+        if (!inTab && nc === 2) nc = col;
+        cursor.name = inTab ? 't' + nc : topRow[nc];
+        cursor.i = pile(cursor.name).length - 1;
+      } else if (e.code === 'ArrowUp') {
+        if (inTab && cursor.i > 0) cursor.i--;
+        else if (inTab) { cursor.name = col === 2 ? 'waste' : topRow[col]; cursor.i = pile(cursor.name).length - 1; }
+      } else if (e.code === 'ArrowDown') {
+        if (!inTab) { cursor.name = 't' + col; cursor.i = pile(cursor.name).length - 1; }
+        else if (cursor.i < pile(cursor.name).length - 1) cursor.i++;
+      }
+      clampCursor(); paintCursor(); announce(describeCursor());
+    }
+    else if (e.code === 'Enter') {
+      e.preventDefault();
+      kbActive = true; clampCursor();
+      if (selection) {
+        if (cursor.name === selection.from) { selection = null; paintCursor(); announce('Selection cancelled.'); }
+        else if (move(selection.from, selection.i, cursor.name)) { selection = null; clampCursor(); paintCursor(); }
+        else { sfx.no(); announce(invalidReason(selection.from, selection.i, cursor.name)); }
+      } else if (cursor.name === 'stock') drawStock();
+      else if (movable(cursor.name, cursor.i)) {
+        selection = { from: cursor.name, i: cursor.i };
+        paintCursor();
+        const n = pile(cursor.name).length - cursor.i;
+        announce('Picked up ' + cardName(pile(cursor.name)[cursor.i]) + (n > 1 ? ' with ' + (n - 1) + ' more' : '') +
+          '. Move to a pile and press Enter.');
+        sfx.click();
+      } else { sfx.no(); announce(describeCursor()); }
+    }
+    else if ((e.code === 'KeyZ' && (e.ctrlKey || e.metaKey)) || e.code === 'KeyU' || e.code === 'Backspace') { e.preventDefault(); selection = null; undo(); }
     else if (e.code === 'KeyH') { e.preventDefault(); showHint(); }
-    else if (e.code === 'Space' || e.code === 'KeyD' || e.code === 'Enter') { e.preventDefault(); drawStock(); }
+    else if (e.code === 'Space' || e.code === 'KeyD') { e.preventDefault(); selection = null; drawStock(); }
     else if (e.code === 'KeyN') { e.preventDefault(); confirmNew(); }
-    else if (e.code.startsWith('Arrow')) e.preventDefault();
   });
   function press(btn, fn) { btn.addEventListener('click', e => { audio(); sfx.click(); btn.blur(); fn(e); }); }
   segBtns.forEach(b => press(b, () => { drawPref = Number(b.dataset.draw); store.set('draw', drawPref); paintMenu(); }));
@@ -696,6 +818,7 @@
   press(btnSound, () => setSound(!soundOn));
 
   document.addEventListener('visibilitychange', () => { if (document.hidden) { pause(); save(); } });
+  window.addEventListener('blur', () => { if (screen === 'playing') { pause(); save(); } });
   window.addEventListener('pagehide', () => save());
   let resizeT = 0;
   window.addEventListener('resize', () => {
@@ -704,6 +827,78 @@
     clearTimeout(resizeT); resizeT = setTimeout(() => els.forEach(e => e.classList.remove('fly')), 50);
   });
   window.addEventListener('pewplay-theme', () => render());
+
+  // ── arrangements for screenshots and tests (never touch saves or stats) ──
+  function arrange(n) {
+    suppressSave = true; selection = null; kbActive = false; cursor = { name: 't0', i: 0 };
+    stopAuto(); stopWinAnim(); history = [];
+    const mk = code => {
+      const r = 'A23456789TJQK'.indexOf(code[0]) + 1, s = 'shdc'.indexOf(code[1]);
+      return { id: s * 13 + r - 1, s, r, up: code[2] !== '-' };
+    };
+    const piles = list => list.map(codes => codes.map(mk));
+    const rest = used => {
+      const seen = new Set(used.flat().map(c => c.id)), out = [];
+      for (let s = 0; s < 4; s++) for (let r = 1; r <= 13; r++)
+        if (!seen.has(s * 13 + r - 1)) out.push({ id: s * 13 + r - 1, s, r, up: false });
+      return out;
+    };
+    if (n === 4) {           // four Kings to send home (auto-finish, then the win panel)
+      const found = [0, 1, 2, 3].map(s => { const f = []; for (let r = 1; r <= 12; r++) f.push({ id: s * 13 + r - 1, s, r, up: true }); return f; });
+      G = { stock: [], waste: [], found, tab: piles([['Ks'], ['Kh'], ['Kd'], ['Kc'], [], [], []]),
+            draw: 1, score: 700, moves: 96, time: 240, started: true, won: false };
+    } else if (n === 5) {    // no useful moves: the hint must say so
+      G = { stock: [], waste: [], found: [[], [], [], []],
+            tab: piles([['2s'], ['4c'], ['6s'], ['8c'], ['Ts'], ['Qc'], ['3s']]),
+            draw: 1, score: 0, moves: 40, time: 120, started: true, won: false };
+    } else if (n === 2) {    // later game, dark screenshot
+      const found = piles([['As', '2s', '3s', '4s', '5s'], ['Ah', '2h', '3h', '4h'], ['Ad', '2d', '3d'], ['Ac', '2c']]);
+      const tab = piles([
+        ['8c-', 'Ks', 'Qh', 'Jc', 'Td', '9s', '8h'],
+        ['4d-', '7c-', 'Qd', 'Js', 'Th', '9c'],
+        ['6h-', 'Kc'],
+        ['8d-', '5h-', 'Jd', 'Tc', '9h'],
+        ['7s-', '6d', '5c'],
+        ['3c-', '8s', '7d', '6c'],
+        ['Kh', 'Qc', 'Jh'],
+      ]);
+      const waste = piles([['7h']])[0];
+      G = { stock: [], waste, found, tab, draw: 1, score: 380, moves: 57, time: 284, started: true, won: false };
+      G.stock = rest([found.flat(), tab.flat(), waste]);
+    } else {                 // 1: mid game, light · 3: draw 3 with the waste fanned
+      const found = piles([['As', '2s'], ['Ah'], [], ['Ac']]);
+      const tab = piles([
+        ['9c-', 'Ks', 'Qh', 'Jc', 'Td'],
+        ['4d-', '7d-', '8s', '7h', '6c'],
+        ['5h-', 'Qd', 'Js'],
+        ['Kh', 'Qc'],
+        ['3d-', '9s-', '2c-', '5d', '4c', '3h'],
+        ['9h', '8c'],
+        ['6s-', 'Tc-', '6d', '5s'],
+      ]);
+      const waste = n === 3 ? piles([['4s', '9d', '7c']])[0] : piles([['4s']])[0];
+      if (n === 3) tab[1][1] = mk('9d-');   // the 7 of diamonds is on the waste instead
+      G = { stock: [], waste, found, tab, draw: n === 3 ? 3 : 1,
+            score: n === 3 ? 90 : 145, moves: n === 3 ? 31 : 23, time: n === 3 ? 74 : 96,
+            started: true, won: false };
+      G.stock = rest([found.flat(), tab.flat(), waste]);
+    }
+    screen = 'playing';
+    hidePanels();
+    layout(); render(); updateHud();
+    if (n === 3) showHint();
+  }
+  window.__solitario = {
+    arrange,
+    state: () => ({
+      screen, draw: G.draw, score: G.score, moves: G.moves, time: Math.floor(G.time), won: G.won,
+      stock: G.stock.length, waste: G.waste.length ? cardName(top(G.waste)) : null,
+      found: G.found.map(f => f.length),
+      tab: G.tab.map(t => t.map(c => (c.up ? '' : '-') + RANKS[c.r] + 'shdc'[c.s])),
+      history: history.length, selection, cursor: { name: cursor.name, i: cursor.i },
+      hint: findHint(), sr: srEl.textContent,
+    }),
+  };
 
   // ── start ─────────────────────────────────────────
   setSound(soundOn);
