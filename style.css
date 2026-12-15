@@ -1,0 +1,168 @@
+/* Classic Solitaire by PewPlay */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --cw: 80px;
+  --ch: 112px;
+  --face: #ffffff;
+  --face-edge: #cfcedb;
+  --red: #c4232d;
+  --black: #1b1b29;
+  --back: #5b3fd6;
+  --back-line: rgba(255, 255, 255, 0.55);
+  --slot: rgba(22, 22, 34, 0.05);
+  --slot-edge: #c9c8d6;
+  --slot-mark: #8a8aa0;
+  --hint: #6a4af0;
+  --card-shadow: 0 1px 2px rgba(30, 20, 60, 0.16);
+}
+:root[data-theme="dark"] {
+  --face: #f3f2f8;
+  --face-edge: #f3f2f8;
+  --red: #c01f2a;
+  --black: #1b1b29;
+  --back: #6a4af0;
+  --slot: rgba(255, 255, 255, 0.04);
+  --slot-edge: #33334a;
+  --slot-mark: #6c6c86;
+  --hint: #a993ff;
+  --card-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#app { position: relative; width: 100%; height: 100%; }
+
+/* ── barra in alto: 24 px dai lati e 16 px dall'alto, lontana dagli angoli arrotondati ── */
+.hud {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: calc(24px + env(safe-area-inset-left));
+  right: calc(24px + env(safe-area-inset-right));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  row-gap: 8px;
+  z-index: 4;
+}
+.hud-side { display: flex; gap: 8px; }
+.stats {
+  display: flex;
+  gap: 18px;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--pp-text-2);
+  white-space: nowrap;
+}
+.stats b { color: var(--pp-text); font-weight: 800; font-variant-numeric: tabular-nums; margin-left: 3px; }
+.pp-iconbtn svg .ln { fill: none !important; stroke: currentColor !important; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.pp-iconbtn:disabled { opacity: 0.4; cursor: default; }
+/* telefono stretto: i numeri vanno su una seconda riga sotto i pulsanti */
+@media (max-width: 520px) {
+  .stats { order: 3; flex-basis: 100%; gap: 14px; font-size: 13.5px; }
+}
+.hud.hidden { visibility: hidden; }
+
+/* ── tavolo ── */
+.board { position: absolute; inset: 0; z-index: 2; }
+.slot {
+  position: absolute;
+  width: var(--cw);
+  height: var(--ch);
+  border-radius: calc(var(--cw) * 0.1);
+  border: 1.5px dashed var(--slot-edge);
+  background: var(--slot);
+  display: grid;
+  place-items: center;
+  color: var(--slot-mark);
+}
+.slot svg { width: 42%; height: 42%; fill: currentColor; opacity: 0.6; }
+.slot.stock { cursor: pointer; border-style: solid; }
+.slot.stock svg { fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 1; }
+.slot.stock.spent svg { opacity: 0.35; }
+.slot.hint, .card.hint { outline: 3px solid var(--hint); outline-offset: 2px; }
+
+.card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--cw);
+  height: var(--ch);
+  border-radius: calc(var(--cw) * 0.1);
+  background: var(--face);
+  border: 1px solid var(--face-edge);
+  box-shadow: var(--card-shadow);
+  transition: left 0.18s ease, top 0.18s ease;
+  cursor: grab;
+  touch-action: none;
+}
+.card.red { color: var(--red); }
+.card.black { color: var(--black); }
+.card .rk {
+  position: absolute;
+  left: 7%;
+  top: 3%;
+  font-size: calc(var(--cw) * 0.3);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.06em;
+}
+.card .sm { position: absolute; right: 7%; top: 6%; width: calc(var(--cw) * 0.24); height: calc(var(--cw) * 0.24); fill: currentColor; }
+.card .big { position: absolute; left: 50%; bottom: 11%; width: 50%; height: 50%; transform: translateX(-50%); fill: currentColor; }
+.card .pic {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10%;
+  text-align: center;
+  font-size: calc(var(--cw) * 0.52);
+  font-weight: 800;
+  line-height: 1;
+}
+.card .pic svg { width: 0.5em; height: 0.5em; fill: currentColor; margin-left: 0.04em; }
+.card.down {
+  background: var(--back);
+  border-color: var(--back);
+  box-shadow: var(--card-shadow), inset 0 0 0 calc(var(--cw) * 0.07) var(--back), inset 0 0 0 calc(var(--cw) * 0.07 + 1.5px) var(--back-line);
+  cursor: default;
+}
+.card.down > * { display: none; }
+.card.down::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--cw) * 0.26);
+  height: calc(var(--cw) * 0.26);
+  border: 1.5px solid var(--back-line);
+  border-radius: 3px;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+.card.lift { transition: none; cursor: grabbing; box-shadow: 0 8px 22px rgba(20, 10, 50, 0.3); }
+.card.fly { transition: none; }
+.card.shake { animation: shake 0.28s; }
+@keyframes shake { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
+
+#overlay { z-index: 9000; }
+.pp-start { z-index: 9100; }
+.pp-mode .pp-btn.hidden { display: none; }
+@media (prefers-reduced-motion: reduce) { .card { transition: none; } .card.shake { animation: none; } }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.card.cursor, .slot.cursor { outline: 3px solid #f5b301; outline-offset: 3px; }
+.card.selected { outline: 3px solid var(--hint); outline-offset: 2px; transform: translateY(-5px); }
+/* una sola scheda: il menu resta stretto anche sugli schermi grandi */
+.pp-start-inner { width: min(500px, 100%); }
+.pp-mode-art * { vector-effect: non-scaling-stroke; }
