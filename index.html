@@ -3,12 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#0a0a0f">
+  <meta name="theme-color" content="#0d5c38">
   <title>Classic Solitaire</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui/pewplay-estetica.css">
 </head>
 <body>
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -20,21 +19,21 @@
     </defs>
   </svg>
   <main id="app">
-    <div id="hud" class="hud">
-      <div class="hud-side">
-        <button id="btn-undo" class="pp-iconbtn" type="button" aria-label="Undo" title="Undo (Ctrl+Z)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ln" d="M8.5 5 4 9.5 8.5 14"/><path class="ln" d="M4.5 9.5H14a5.5 5.5 0 0 1 0 11h-3"/></svg>
-        </button>
-        <button id="btn-hint" class="pp-iconbtn" type="button" aria-label="Hint" title="Hint (H)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a6.5 6.5 0 0 0-3.8 11.8c.6.5.8 1 .8 1.7V17h6v-1c0-.7.3-1.2.8-1.7A6.5 6.5 0 0 0 12 2.5z"/><rect x="9" y="18.5" width="6" height="2.2" rx="1.1"/></svg>
-        </button>
+    <div id="hud" class="hud hidden">
+      <div id="hud-mode">
+        <div class="mode-name">Klondike</div>
+        <div class="mode-sub" id="hud-mode-sub">Draw 1 · build Ace to King</div>
       </div>
-      <div id="stats" class="stats" aria-live="off">
-        <span>Score <b id="st-score">0</b></span>
-        <span>Moves <b id="st-moves">0</b></span>
-        <span>Time <b id="st-time">0:00</b></span>
+      <div id="scoreboard" aria-label="Score, moves and time">
+        <div class="sb-side left"><span class="sb-name">Score</span><span class="sb-score" id="st-score">0</span></div>
+        <div class="sb-side mid"><span class="sb-name">Moves</span><span class="sb-score" id="st-moves">0</span></div>
+        <div class="sb-side right"><span class="sb-name">Time</span><span class="sb-score" id="st-time">0:00</span></div>
+        <div id="found-bar" aria-hidden="true"><i id="found-fill"></i></div>
       </div>
-      <div class="hud-side">
+      <div class="topbar">
+        <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
         </button>
@@ -42,6 +41,11 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
         </button>
       </div>
+      <nav id="bar" aria-label="Game actions">
+        <button id="btn-undo" class="bar-btn" type="button">Undo</button>
+        <button id="btn-hint" class="bar-btn" type="button">Hint</button>
+        <button id="btn-newdeal" class="bar-btn" type="button">New deal</button>
+      </nav>
     </div>
 
     <div id="board" class="board" aria-label="Solitaire table"></div>
@@ -50,17 +54,17 @@
     <section id="start" class="pp-start" aria-labelledby="start-title">
       <div class="pp-start-inner">
         <header class="pp-start-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#eef0f6"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#6a4af0" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fff" stroke="#c9c8d6" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="10" fill="#0d5c38"/><rect x="3" y="3" width="46" height="46" rx="8" fill="none" stroke="#8a5a2b" stroke-width="3"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#a31621" stroke="#e8c877" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fffaf0" stroke="#d8c9a3" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Classic Solitaire</h1>
-            <p class="pp-start-lead">Klondike patience: build the four suits from Ace to King.</p>
+            <p class="pp-start-lead">Klondike patience on a green baize table: build the four suits from Ace to King. The red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" viewBox="0 0 160 90" aria-hidden="true"><rect x="14" y="10" width="16" height="22" rx="3" fill="#6a4af0"/><rect x="34" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><g fill="none" stroke="#9aa3c7" stroke-dasharray="3 2"><rect x="74" y="10.5" width="16" height="22" rx="3"/><rect x="94" y="10.5" width="16" height="22" rx="3"/><rect x="114" y="10.5" width="16" height="22" rx="3"/></g><rect x="134" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#c9c8d6"/><use href="#su-1" x="137" y="16" width="10" height="10" fill="#c4232d"/><g fill="#6a4af0"><rect x="14" y="40" width="16" height="22" rx="3"/><rect x="34" y="40" width="16" height="22" rx="3"/><rect x="54" y="40" width="16" height="22" rx="3"/><rect x="74" y="40" width="16" height="22" rx="3"/><rect x="34" y="44" width="16" height="22" rx="3"/><rect x="54" y="44" width="16" height="22" rx="3"/><rect x="74" y="44" width="16" height="22" rx="3"/></g><g fill="#fff" stroke="#c9c8d6"><rect x="14" y="44" width="16" height="22" rx="3"/><rect x="34" y="48" width="16" height="22" rx="3"/><rect x="54" y="52" width="16" height="22" rx="3"/><rect x="54" y="60" width="16" height="22" rx="3"/><rect x="74" y="48" width="16" height="22" rx="3"/><rect x="94" y="40" width="16" height="22" rx="3"/><rect x="114" y="40" width="16" height="22" rx="3"/><rect x="134" y="40" width="16" height="22" rx="3"/></g><use href="#su-0" x="57" y="65" width="10" height="10" fill="#1b1b29"/><use href="#su-2" x="117" y="46" width="10" height="10" fill="#c4232d"/><use href="#su-3" x="17" y="50" width="10" height="10" fill="#1b1b29"/></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#0d5c38"/><rect x="3" y="3" width="154" height="84" fill="none" stroke="#8a5a2b" stroke-width="4"/><rect x="14" y="10" width="16" height="22" rx="3" fill="#a31621"/><rect x="34" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#d8c9a3"/><g fill="none" stroke="#e8c877" stroke-dasharray="3 2"><rect x="74" y="10.5" width="16" height="22" rx="3"/><rect x="94" y="10.5" width="16" height="22" rx="3"/><rect x="114" y="10.5" width="16" height="22" rx="3"/></g><rect x="134" y="10" width="16" height="22" rx="3" fill="#fff" stroke="#d8c9a3"/><use href="#su-1" x="137" y="16" width="10" height="10" fill="#c4232d"/><g fill="#a31621"><rect x="14" y="40" width="16" height="22" rx="3"/><rect x="34" y="40" width="16" height="22" rx="3"/><rect x="54" y="40" width="16" height="22" rx="3"/><rect x="74" y="40" width="16" height="22" rx="3"/><rect x="34" y="44" width="16" height="22" rx="3"/><rect x="54" y="44" width="16" height="22" rx="3"/><rect x="74" y="44" width="16" height="22" rx="3"/></g><g fill="#fff" stroke="#d8c9a3"><rect x="14" y="44" width="16" height="22" rx="3"/><rect x="34" y="48" width="16" height="22" rx="3"/><rect x="54" y="52" width="16" height="22" rx="3"/><rect x="54" y="60" width="16" height="22" rx="3"/><rect x="74" y="48" width="16" height="22" rx="3"/><rect x="94" y="40" width="16" height="22" rx="3"/><rect x="114" y="40" width="16" height="22" rx="3"/><rect x="134" y="40" width="16" height="22" rx="3"/></g><use href="#su-0" x="57" y="65" width="10" height="10" fill="#1b1b29"/><use href="#su-2" x="117" y="46" width="10" height="10" fill="#c4232d"/><use href="#su-3" x="17" y="50" width="10" height="10" fill="#1b1b29"/></svg>
             <h2 class="pp-mode-title">Klondike</h2>
-            <p class="pp-mode-text">Stack down in alternating colors. Drag a card, tap it, or use the arrow keys and Enter.</p>
+            <p class="pp-mode-text">Stack down in alternating colors on the cream cards. Drag a card, tap it to send it to the best spot, or use the arrow keys and Enter. Undo, Hint and New deal sit under the table; the scoreboard at the top tracks score, moves and time.</p>
             <div class="pp-seg" role="group" aria-label="Cards dealt from the stock">
               <button class="seg-btn" type="button" data-draw="1">Draw 1</button>
               <button class="seg-btn" type="button" data-draw="3">Draw 3</button>
@@ -76,7 +80,7 @@
     <div id="overlay" class="pp-overlay hidden">
       <div class="pp-panel" role="dialog" aria-modal="true" aria-labelledby="ov-name">
         <div class="pp-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#eef0f6"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#6a4af0" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fff" stroke="#c9c8d6" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="10" fill="#0d5c38"/><rect x="3" y="3" width="46" height="46" rx="8" fill="none" stroke="#8a5a2b" stroke-width="3"/><rect x="9" y="12" width="20" height="28" rx="3.5" fill="#a31621" stroke="#e8c877" transform="rotate(-10 19 26)"/><rect x="22" y="11" width="21" height="29" rx="3.5" fill="#fffaf0" stroke="#d8c9a3" transform="rotate(8 32 26)"/><use href="#su-1" x="25" y="18" width="15" height="15" fill="#c4232d" transform="rotate(8 32 26)"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>
           <h1 id="ov-name" class="pp-title">Classic Solitaire</h1>
         </div>
@@ -87,6 +91,5 @@
   </main>
 
   <script src="game.js"></script>
-  <script src="ui/pewplay-estetica.js"></script>
 </body>
 </html>
