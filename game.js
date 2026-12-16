@@ -21,6 +21,8 @@
   const startEl = $('start'), overlay = $('overlay'), ovTitle = $('ov-title'), ovText = $('ov-text'), actionsEl = $('actions');
   const recordEl = $('record'), btnPlay = $('btn-play'), btnNew = $('btn-new');
   const btnUndo = $('btn-undo'), btnHint = $('btn-hint'), btnPause = $('btn-pause'), btnSound = $('btn-sound');
+  const btnFs = $('btn-fullscreen'), btnNewDeal = $('btn-newdeal');
+  const hudModeSub = $('hud-mode-sub'), foundFill = $('found-fill'), scoreboard = $('scoreboard');
   const stScore = $('st-score'), stMoves = $('st-moves'), stTime = $('st-time');
   const segBtns = Array.from(document.querySelectorAll('.seg-btn'));
   const srEl = $('sr-status');
@@ -338,9 +340,9 @@
   function layout() {
     readSafe();
     const W = window.innerWidth, H = window.innerHeight;
-    const side = 22, bottom = 20;
+    const side = W < 560 ? 16 : 26, bottom = H < 520 ? 62 : 86;
     const left = SAFE.l + side, right = W - SAFE.r - side;
-    const topY = hud.getBoundingClientRect().bottom + 12;
+    const topY = scoreboard.getBoundingClientRect().bottom + 12;
     const B = H - SAFE.b - bottom;
     const gapK = 0.1;
     const cwW = (right - left) / (7 + 6 * gapK);
@@ -485,6 +487,9 @@
     stMoves.textContent = G.moves;
     stTime.textContent = fmtTime(G.time);
     btnUndo.disabled = !history.length || !!auto;
+    const home = G.found.reduce((n, f) => n + f.length, 0);
+    foundFill.style.width = (home / 52 * 100) + '%';
+    hudModeSub.textContent = 'Draw ' + G.draw + ' · ' + home + '/52 home';
   }
 
   // ── drag & tap ────────────────────────────────────
@@ -752,6 +757,7 @@
   document.addEventListener('keydown', e => {
     const onButton = e.target && e.target.tagName === 'BUTTON';
     if (e.code === 'KeyM' && !e.repeat) { setSound(!soundOn); announce(soundOn ? 'Sound on.' : 'Sound off.'); return; }
+    if (e.code === 'Escape' && fsElement()) return; // Esc esce dal fullscreen, niente pausa
     if ((e.code === 'Escape' || e.code === 'KeyP') && !e.repeat) {
       e.preventDefault();
       if (screen === 'playing' && e.code === 'Escape' && selection) {
@@ -813,6 +819,7 @@
   press(btnPlay, () => { if (store.get('save', null)) continueGame(); else startGame(drawPref); });
   press(btnNew, () => startGame(drawPref));
   press(btnUndo, undo);
+  press(btnNewDeal, confirmNew);
   press(btnHint, showHint);
   press(btnPause, () => { if (screen === 'playing') pause(); else if (screen === 'paused') resume(); });
   press(btnSound, () => setSound(!soundOn));
@@ -827,6 +834,32 @@
     clearTimeout(resizeT); resizeT = setTimeout(() => els.forEach(e => e.classList.remove('fly')), 50);
   });
   window.addEventListener('pewplay-theme', () => render());
+
+  // ── fullscreen: red button in the game, also in the menu ──
+  // Safari iPhone has no element fullscreen: button hidden. If the
+  // request is refused (iframe without allowfullscreen) it hides.
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    const el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
+  btnFs.addEventListener('click', e => {
+    e.currentTarget.blur(); sfx.click();
+    try {
+      let pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        const el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(() => btnFs.classList.add('hidden'));
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
 
   // ── arrangements for screenshots and tests (never touch saves or stats) ──
   function arrange(n) {
